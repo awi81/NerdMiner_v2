@@ -41,6 +41,13 @@
 <li>Upstream-PRs gelegentlich auf Reaktionen prüfen.</li>
 </ul>
 
+<h2 id="nachtrag-0411">Nachtrag 04.11.2026</h2>
+<ul>
+<li>Der Betreiber hat alle vier vom Strom genommen (Bildschirm wirkte leer). Danach liefen alle normal, die Fritz!Box funkt jetzt auf Kanal 11.</li>
+<li><strong>Roaming im Ernstfall versagt:</strong> nerd7990 hing nach dem Einschalten mit -75 dBm am Repeater. Die Prüfungen bei 600 s und 1200 s wechselten nicht (<code>wifi_roam</code> 0). Nach einem Neustart per OTA wählte er die Fritz!Box mit -46 dBm, also rund 30 dB stärker. Die Hintergrundsuche in <code>roamCheck()</code> (<code>src/wManager.cpp</code>) findet die Fritz!Box offenbar nicht oder bricht still ab (z. B. <code>scanComplete()</code> = <code>WIFI_SCAN_FAILED</code>, dann läuft die Schleife über null Einträge). Zur Fehlersuche: Ergebnis der Suche (Anzahl, bestes RSSI) in <code>/info</code> ausgeben.</li>
+<li>Die Pool-Statistik unten am Bildschirm zeigt „P / 0 / E“: Die API <code>https://public-pool.io:40557</code> bricht den TLS-Handshake ab (auch vom PC aus). Fehler auf Seite des Pools, das Mining selbst läuft (Stratum-Port erreichbar).</li>
+</ul>
+
 <h2 id="betreiber">Für den Betreiber (Ja/Nein)</h2>
 <ol>
 <li>Die alten md-Übergaben in <code>docs/</code> in HTML umwandeln? Empfehlung: Nein. Sie sind abgeschlossene Verläufe, die Umwandlung kostet Kontingent ohne Nutzen; neue Doku entsteht ohnehin als HTML.</li>
