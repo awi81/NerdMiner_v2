@@ -60,7 +60,9 @@
 <ul>
 <li>Upstream unverändert: Die API spricht weiter nur TLS 1.3. #792 und #795 sind offen. Seit Juni kam nur #794 (Schriftzug im Hintergrundbild), die Neuauflage von V1.8.3 (#843) wurde abgebrochen.</li>
 <li>Commit 5a09583: Antwortet die Pool-API nicht, zeigt die untere Zeile die eigenen Werte des Miners: Worker 1, eigene Hashrate, beste Difficulty seit dem Start (wie im Hauptbild). Es sind also keine poolweiten Werte über alle Miner. Kommt die API zurück, erscheinen wieder die Pool-Werte.</li>
-<li>Test seit 08.12. auf .196. Nach Sichtprüfung neu bauen (der Test-Build stammt aus dem Stand vor dem Commit) und auf alle vier verteilen.</li>
+<li>Vom Betreiber am Bildschirm bestätigt (08.12.). Auf Wunsch des Betreibers gleich danach ersetzt durch die Netz-Statistik unten.</li>
+<li><strong>Commit 5c7eaed, Netz-Statistik</strong> (Build-Flag <code>LAN_STATS_ENABLE</code>, nur im CYD-Env): Jeder Miner sucht alle 5 min per mDNS (<code>_http._tcp</code>) die anderen NerdMiner (Hostname <code>nerd…</code>) und Bitaxe (Hostname <code>bitaxe…</code> oder TXT <code>fw_version</code>) und liest nur lesend <code>/info</code> bzw. <code>/api/system/info</code>, ein Gerät je Bildschirmdurchlauf. Anzeige unten: beste Difficulty aller Geräte, „NerdMiner+Bitaxe“ (z. B. 4+4), Gesamthashrate. Ein Gerät zählt bis zu drei Fehlrunden weiter mit. Die Pool-API wird in dieser Variante nicht mehr abgefragt. Neu in <code>/info</code>: <code>khs_avg</code>, <code>best_diff</code>, <code>lan_nerd</code>, <code>lan_axe</code>, <code>lan_hs</code>, <code>lan_best</code>.</li>
+<li>18 min Test auf .196: freier Speicher stabil um 120 KB (kurz 86 KB während einer Abfrage), keine Prüffehler. Danach per OTA auf alle vier (Stand 08.12., 23:20): Summe 5,7–5,9 TH/s, beste Difficulty 213G (Bitaxe).</li>
 </ul>
 
 <h2 id="betreiber">Für den Betreiber (Ja/Nein)</h2>
