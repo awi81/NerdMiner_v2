@@ -478,8 +478,123 @@ static void fillOwnPoolData(){
     s_poolOwn = true;
 }
 
+double getAvgHashRateKHs() { return s_last_avg_khs; }
+
+#ifdef LAN_STATS_ENABLE
+// Statistik aus dem eigenen Netz statt von der Pool-API: andere NerdMiner (/info) und Bitaxe
+// (/api/system/info) per mDNS finden und nur lesend abfragen. Je Aufruf höchstens ein Schritt
+// (mDNS-Suche oder ein Gerät), damit die Anzeige nicht lange steht.
+#include <ESPmDNS.h>
+#include <ArduinoJson.h>
+
+#define LAN_POLL_ms (5 * 60 * 1000)
+#define LAN_MAX_DEVS 16
+#define LAN_MAX_MISS 3
+
+struct LanDev { IPAddress ip; bool axe; bool ok; uint8_t miss; double hs; double best; };
+static LanDev s_lanDevs[LAN_MAX_DEVS];
+static uint8_t s_lanN = 0;
+static int s_lanStep = -1;          // -1: mDNS-Suche fällig, sonst Index des nächsten Geräts
+static unsigned long s_lanLast = 0;
+uint8_t lanNerd = 1, lanAxe = 0;    // für /info
+double lanHashHs = 0.0, lanBest = 0.0;
+
+static void lanDiscover(){
+    int n = MDNS.queryService("http", "tcp");
+    IPAddress self = WiFi.localIP();
+    for (int i = 0; i < n; i++) {
+        IPAddress ip = MDNS.IP(i);
+        if (ip == self || ip == IPAddress(0, 0, 0, 0)) continue;
+        String host = MDNS.hostname(i);
+        bool nerd = host.startsWith("nerd");
+        bool axe = host.startsWith("bitaxe") || MDNS.hasTxt(i, "fw_version");
+        if (!nerd && !axe) continue;
+        bool known = false;
+        for (uint8_t d = 0; d < s_lanN; d++) if (s_lanDevs[d].ip == ip) { known = true; break; }
+        if (known || s_lanN >= LAN_MAX_DEVS) continue;
+        s_lanDevs[s_lanN++] = { ip, !nerd, false, 0, 0.0, 0.0 };
+    }
+    Serial.printf("[LAN] mDNS: %d Dienste, %u Miner bekannt\n", n, s_lanN);
+}
+
+static void lanPollDev(LanDev &d){
+    HTTPClient http;
+    http.useHTTP10(true);
+    http.setConnectTimeout(1500);
+    http.setTimeout(2000);
+    String url = "http://" + d.ip.toString() + (d.axe ? "/api/system/info" : "/info");
+    bool ok = false;
+    if (http.begin(url) && http.GET() == HTTP_CODE_OK) {
+        StaticJsonDocument<128> filter;
+        if (d.axe) { filter["hashRate"] = true; filter["bestDiff"] = true; }
+        else { filter["khs"] = true; filter["khs_avg"] = true; filter["best_diff"] = true; }
+        StaticJsonDocument<256> doc;
+        if (!deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter))) {
+            if (d.axe && doc.containsKey("hashRate")) {
+                d.hs = doc["hashRate"].as<double>() * 1e9;        // GH/s
+                d.best = doc["bestDiff"].as<double>();
+                ok = true;
+            } else if (!d.axe && doc.containsKey("khs")) {
+                d.hs = (doc.containsKey("khs_avg") ? doc["khs_avg"] : doc["khs"]).as<double>() * 1e3;
+                d.best = doc["best_diff"] | 0.0;                  // ältere Firmware liefert das nicht
+                ok = true;
+            }
+        }
+    }
+    http.end();
+    if (ok) { d.ok = true; d.miss = 0; }
+    else if (++d.miss >= LAN_MAX_MISS) d.ok = false;
+}
+
+static void lanFinishRound(){
+    uint8_t keep = 0;
+    for (uint8_t i = 0; i < s_lanN; i++)
+        if (s_lanDevs[i].miss < LAN_MAX_MISS) s_lanDevs[keep++] = s_lanDevs[i];
+    s_lanN = keep;
+}
+
+static pool_data getLanPoolData(){
+    if (WiFi.status() == WL_CONNECTED) {
+        if (s_lanStep < 0) {
+            if (s_lanLast == 0 || millis() - s_lanLast >= LAN_POLL_ms) {
+                s_lanLast = millis();
+                lanDiscover();
+                s_lanStep = 0;
+            }
+        } else if (s_lanStep < s_lanN) {
+            lanPollDev(s_lanDevs[s_lanStep++]);
+        } else {
+            lanFinishRound();
+            s_lanStep = -1;
+        }
+    }
+    uint8_t nerd = 1, axe = 0;
+    double hs = s_last_avg_khs * 1e3, best = best_diff;
+    for (uint8_t i = 0; i < s_lanN; i++) {
+        const LanDev &d = s_lanDevs[i];
+        if (!d.ok) continue;
+        if (d.axe) axe++; else nerd++;
+        hs += d.hs;
+        if (d.best > best) best = d.best;
+    }
+    lanNerd = nerd; lanAxe = axe; lanHashHs = hs; lanBest = best;
+    char buf[16] = {0};
+    suffix_string(hs, buf, 16, 0);
+    pData.workersHash = String(buf);
+    memset(buf, 0, sizeof(buf));
+    suffix_string(best, buf, 16, 0);
+    pData.bestDifficulty = String(buf);
+    pData.workersCount = nerd + axe;
+    pData.workersText = axe ? String(nerd) + "+" + String(axe) : String(nerd);
+    return pData;
+}
+#endif
+
 pool_data getPoolData(void){
     //pool_data pData;
+#ifdef LAN_STATS_ENABLE
+    return getLanPoolData();
+#endif
     if (s_poolOwn) fillOwnPoolData();
     if((mPoolUpdate == 0) || (millis() - mPoolUpdate > UPDATE_POOL_min * 60 * 1000)){      
         if (WiFi.status() != WL_CONNECTED) return pData;            

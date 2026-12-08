@@ -124,7 +124,10 @@ typedef struct{
   int workersCount;       // Workers count, how many nerdminers using your address
   String workersHash;     // Workers Total Hash Rate
   String bestDifficulty;  // Your miners best difficulty
+  String workersText;     // optional statt workersCount anzeigen, z. B. "4+4" (NerdMiner+Bitaxe)
 }pool_data;
+
+double getAvgHashRateKHs();
 
 void setup_monitor(void);
 

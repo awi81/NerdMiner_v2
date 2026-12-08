@@ -38,6 +38,12 @@ extern uint32_t hwChecked;
 extern uint32_t hwErrors;
 extern uint32_t hwIdle;
 extern int hwKat;
+extern double best_diff;
+double getAvgHashRateKHs();
+#ifdef LAN_STATS_ENABLE
+extern uint8_t lanNerd, lanAxe;
+extern double lanHashHs, lanBest;
+#endif
 extern char hwBench[];
 extern uint32_t apiCalls;
 extern uint32_t apiLastMs;
@@ -113,6 +119,19 @@ static void handleInfo()
            s_host, OTA_VERSION, running ? running->label : "?", s_md5.c_str(),
            (unsigned long)(millis() / 1000), elapsedKHs, ESP.getFreeHeap(), hashesHw, hashesSw, (int)WiFi.RSSI(), lastDrawDurationMs, hwChecked, hwErrors, hwKat, hwIdle, hwBench, s_resetReason,
            s_wifiDisc, s_wifiReason, apiCalls, apiLastMs / 1000, poolConnects, poolDropGapMs / 1000, WiFi.BSSIDstr().c_str(), (int)WiFi.channel(), wifiRoams);
+  // Zusatzfelder anhängen (schließende Klammer ersetzen): gemittelte Hashrate und beste Difficulty
+  // für die Netz-Statistik der anderen Miner, dazu deren Ergebnis
+  size_t len = strlen(json);
+  if (len > 0 && len < sizeof(json) - 1) {
+    len--;
+    len += snprintf(json + len, sizeof(json) - len, ",\"khs_avg\":%.1f,\"best_diff\":%.0f", getAvgHashRateKHs(), best_diff);
+#ifdef LAN_STATS_ENABLE
+    if (len < sizeof(json))
+      len += snprintf(json + len, sizeof(json) - len, ",\"lan_nerd\":%u,\"lan_axe\":%u,\"lan_hs\":%.0f,\"lan_best\":%.0f",
+                      lanNerd, lanAxe, lanHashHs, lanBest);
+#endif
+    if (len < sizeof(json) - 1) strcat(json, "}");
+  }
   s_server.send(200, "application/json", json);
 }
 

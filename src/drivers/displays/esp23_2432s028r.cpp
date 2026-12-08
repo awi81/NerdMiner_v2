@@ -204,7 +204,7 @@ void printPoolData(){
           render.setLineSpaceRatio(1);
           
           render.setFontSize(24);
-          render.cdrawString(String(pData.workersCount).c_str(), 157, 16, TFT_BLACK);
+          render.cdrawString((pData.workersText.length() ? pData.workersText : String(pData.workersCount)).c_str(), 157, 16, TFT_BLACK);
           render.setFontSize(18);
           render.setAlignment(Align::BottomRight);
           render.cdrawString(pData.workersHash.c_str(), 265, 14, TFT_BLACK);
