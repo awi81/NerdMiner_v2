@@ -288,6 +288,7 @@ enum EHashRateScale
 static EHashRateScale s_hashrate_scale = HashRateScale_99KH;
 static uint32_t s_skip_first = 3;
 static double s_top_hashrate = 0.0;
+static double s_last_avg_khs = 0.0; // letzte gemittelte Hashrate in KH/s (Ersatz für Pool-Statistik)
 
 static std::list<double> s_hashrate_avg_list;
 static double s_hashrate_summ = 0.0;
@@ -316,6 +317,7 @@ String getCurrentHashRate(unsigned long mElapsed)
   double avg_hashrate = s_hashrate_summ / (double)s_hashrate_avg_list.size();
   if (avg_hashrate < 0.0)
     avg_hashrate = 0.0;
+  s_last_avg_khs = avg_hashrate;
 
   if (s_skip_first > 0)
   {
@@ -462,9 +464,23 @@ String getPoolAPIUrl(void) {
 }
 
 static unsigned long mPoolAttempt = 0;
+static bool s_poolOwn = false;
+
+// Pool-API nicht erreichbar (z. B. public-pool.io nur noch TLS 1.3): eigene Werte statt "P / 0 / E" zeigen.
+static void fillOwnPoolData(){
+    char buf[16] = {0};
+    suffix_string(s_last_avg_khs * 1000.0, buf, 16, 0);
+    pData.workersHash = String(buf);
+    memset(buf, 0, sizeof(buf));
+    suffix_string(best_diff, buf, 16, 0);
+    pData.bestDifficulty = String(buf);
+    pData.workersCount = 1;
+    s_poolOwn = true;
+}
 
 pool_data getPoolData(void){
-    //pool_data pData;    
+    //pool_data pData;
+    if (s_poolOwn) fillOwnPoolData();
     if((mPoolUpdate == 0) || (millis() - mPoolUpdate > UPDATE_POOL_min * 60 * 1000)){      
         if (WiFi.status() != WL_CONNECTED) return pData;            
         if (!apiAttemptDue(mPoolAttempt)) return pData;
@@ -515,6 +531,7 @@ pool_data getPoolData(void){
               }
               doc.clear();
               mPoolUpdate = millis();
+              s_poolOwn = false;
               Serial.println("\n####### Pool Data OK!");               
           } else {
               Serial.println("\n####### Pool Data HTTP Error!");    
@@ -522,9 +539,7 @@ pool_data getPoolData(void){
               String payload = http.getString();
               Serial.println(payload); */
               // mPoolUpdate = millis();
-              pData.bestDifficulty = "P";
-              pData.workersHash = "E";
-              pData.workersCount = 0;
+              fillOwnPoolData();
               http.end();
               return pData; 
           }
@@ -532,9 +547,7 @@ pool_data getPoolData(void){
         } catch(...) {
           Serial.println("####### Pool Error!");          
           // mPoolUpdate = millis();
-          pData.bestDifficulty = "P";
-          pData.workersHash = "Error";
-          pData.workersCount = 0;
+          fillOwnPoolData();
           http.end();
           return pData;
         } 
