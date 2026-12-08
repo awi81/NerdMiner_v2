@@ -44,7 +44,7 @@
 <h2 id="nachtrag-0411">Nachtrag 04.11.2026</h2>
 <ul>
 <li>Der Betreiber hat alle vier vom Strom genommen (Bildschirm wirkte leer). Danach liefen alle normal, die Fritz!Box funkt jetzt auf Kanal 11.</li>
-<li><strong>Roaming im Ernstfall versagt:</strong> nerd7990 hing nach dem Einschalten mit -75 dBm am Repeater. Die Prüfungen bei 600 s und 1200 s wechselten nicht (<code>wifi_roam</code> 0). Nach einem Neustart per OTA wählte er die Fritz!Box mit -46 dBm, also rund 30 dB stärker. Die Hintergrundsuche in <code>roamCheck()</code> (<code>src/wManager.cpp</code>) findet die Fritz!Box offenbar nicht oder bricht still ab (z. B. <code>scanComplete()</code> = <code>WIFI_SCAN_FAILED</code>, dann läuft die Schleife über null Einträge). Zur Fehlersuche: Ergebnis der Suche (Anzahl, bestes RSSI) in <code>/info</code> ausgeben.</li>
+<li><strong>Roaming im Ernstfall versagt:</strong> Der Miner .196 hing nach dem Einschalten mit -75 dBm am Repeater. Die Prüfungen bei 600 s und 1200 s wechselten nicht (<code>wifi_roam</code> 0). Nach einem Neustart per OTA wählte er die Fritz!Box mit -46 dBm, also rund 30 dB stärker. Die Hintergrundsuche in <code>roamCheck()</code> (<code>src/wManager.cpp</code>) findet die Fritz!Box offenbar nicht oder bricht still ab (z. B. <code>scanComplete()</code> = <code>WIFI_SCAN_FAILED</code>, dann läuft die Schleife über null Einträge). Zur Fehlersuche: Ergebnis der Suche (Anzahl, bestes RSSI) in <code>/info</code> ausgeben.</li>
 <li>Die Pool-Statistik unten am Bildschirm zeigt „P / 0 / E“: Die API <code>https://public-pool.io:40557</code> bricht den TLS-Handshake ab (auch vom PC aus). Fehler auf Seite des Pools, das Mining selbst läuft (Stratum-Port erreichbar).</li>
 </ul>
 
@@ -54,6 +54,13 @@
 <li>Upstream: #792 und #795 (offen seit Juni), keine Korrektur im Haupt-Repo; die TLS-Ursache ist dort nicht genannt.</li>
 <li>pool.sethforprivacy.com ist nicht mehr erreichbar (Stratum-Ports zu, API 404). pool.nerdminers.org ist gebührenfrei und spricht TLS 1.2, laut Upstream-Issue #739 passt die Statistik dort aber nicht zur Firmware.</li>
 <li>Vertagt (Betreiber, 09.11.): Entwicklung im Upstream beobachten. Möglicher Ausweg später: bei fehlender Pool-Statistik eigene Werte (beste Difficulty, Hashrate) anzeigen, zuerst auf einem Miner testen.</li>
+</ul>
+
+<h2 id="nachtrag-0812">Nachtrag 08.12.2026: eigene Werte statt P / 0 / E</h2>
+<ul>
+<li>Upstream unverändert: Die API spricht weiter nur TLS 1.3. #792 und #795 sind offen. Seit Juni kam nur #794 (Schriftzug im Hintergrundbild), die Neuauflage von V1.8.3 (#843) wurde abgebrochen.</li>
+<li>Commit 5a09583: Antwortet die Pool-API nicht, zeigt die untere Zeile die eigenen Werte des Miners: Worker 1, eigene Hashrate, beste Difficulty seit dem Start (wie im Hauptbild). Es sind also keine poolweiten Werte über alle Miner. Kommt die API zurück, erscheinen wieder die Pool-Werte.</li>
+<li>Test seit 08.12. auf .196. Nach Sichtprüfung neu bauen (der Test-Build stammt aus dem Stand vor dem Commit) und auf alle vier verteilen.</li>
 </ul>
 
 <h2 id="betreiber">Für den Betreiber (Ja/Nein)</h2>
